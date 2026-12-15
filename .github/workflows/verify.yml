@@ -35,6 +35,7 @@ jobs:
   test:
     needs: tools
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
@@ -44,9 +45,22 @@ jobs:
       GOTOOLCHAIN: ${{ fromJSON(needs.tools.outputs.pins).go }}
     steps:
       - *checkout
+      - name: Install the pinned Go toolchain on macOS
+        if: runner.os == 'macOS'
+        run: |
+          cd "$RUNNER_TEMP"
+          file="$GOTOOLCHAIN.darwin-$(uname -m).tar.gz"
+          file=${file/x86_64/amd64}
+          hash=$(curl -fsSL --retry 3 'https://go.dev/dl/?mode=json&include=all' |
+            jq -er --arg file "$file" '.[].files[] | select(.filename == $file) | .sha256')
+          curl -fsSL --retry 3 "https://go.dev/dl/$file" -o "$file"
+          echo "$hash  $file" | shasum -a 256 -c -
+          tar xzf "$file"
+          echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
       - run: |
           go version
-          test -z "$("$(go env GOROOT)/bin/gofmt" -l ./*.go)"
+          unformatted=$("$(go env GOROOT)/bin/gofmt" -l ./*.go)
+          test -z "$unformatted"
           test "$(go list -m all | wc -l)" -eq 1
           go vet ./...
           go test -race -count=1 ./...
