@@ -1,27 +1,27 @@
 class Keys < Formula
   desc "Terminal SSH key manager backed by OpenSSH"
   homepage "https://github.com/404missinglink/keys"
-  version "0.1.1"
+  version "0.1.3"
 
   on_macos do
     on_arm do
-      url "https://github.com/404missinglink/keys/releases/download/v0.1.1/keys_0.1.1_darwin_arm64.tar.gz"
-      sha256 "819c70a8ddb12e130a90f755e60290e61fd7cfec27c69632ddb56dd4688382bd"
+      url "https://github.com/404missinglink/keys/releases/download/v0.1.3/keys_0.1.3_darwin_arm64.tar.gz"
+      sha256 "2d98b46b48d27fed36584a5a544e6ac2e4c9b0f17e1e63abebfc6c085e18fd49"
     end
     on_intel do
-      url "https://github.com/404missinglink/keys/releases/download/v0.1.1/keys_0.1.1_darwin_amd64.tar.gz"
-      sha256 "5d9ed79bb7c67c31b21ce5ced63d84d5bb0209410ab1c1700f2c0432e9c3ab00"
+      url "https://github.com/404missinglink/keys/releases/download/v0.1.3/keys_0.1.3_darwin_amd64.tar.gz"
+      sha256 "e59f190cdf7c068ad342d8161aebbcfe27a672a06292f64d4b648355d5a128ab"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/404missinglink/keys/releases/download/v0.1.1/keys_0.1.1_linux_arm64.tar.gz"
-      sha256 "256c2f589dab697a0f6b1684864ed58b5e8c8b16a1ad14a8659b8b63e96d80a8"
+      url "https://github.com/404missinglink/keys/releases/download/v0.1.3/keys_0.1.3_linux_arm64.tar.gz"
+      sha256 "d5c4247ae47f0bf148530ebfd41c64da133e43b927e81cbf70979e245e7ca00e"
     end
     on_intel do
-      url "https://github.com/404missinglink/keys/releases/download/v0.1.1/keys_0.1.1_linux_amd64.tar.gz"
-      sha256 "549ec811bed19b947bbd900a1a5a24067c2c56e6dc1387316d351303d84f737c"
+      url "https://github.com/404missinglink/keys/releases/download/v0.1.3/keys_0.1.3_linux_amd64.tar.gz"
+      sha256 "53b47db0247f316a1af86c536fb850c55ae68d5556167c9bb3d51996b5c5bf89"
     end
   end
 
