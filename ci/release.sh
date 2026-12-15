@@ -16,12 +16,14 @@ if ! git rev-parse -q --verify "refs/tags/$tag"; then git tag "$tag"; fi
 (cd dist && sha256sum -c SHA256SUMS)
 dpkg-deb -x "dist/keys_${version}_linux_amd64.deb" "$work/deb"
 "$work/deb/usr/bin/keys" --help
+cmp LICENSE "$work/deb/usr/share/licenses/keys/LICENSE"
+tar -xOzf "dist/keys_${version}_linux_amd64.tar.gz" LICENSE | cmp LICENSE -
 
 # Use exactly the tested archives, including their hashes, for brew upgrade.
 mkdir -p Formula
 {
   printf '%s\n' 'class Keys < Formula' '  desc "Terminal SSH key manager backed by OpenSSH"' \
-    '  homepage "https://github.com/404missinglink/keys"' "  version \"$version\""
+    '  homepage "https://github.com/404missinglink/keys"' "  version \"$version\"" '  license "MIT"'
   for os in darwin linux; do
     printf '\n  on_%s do\n' "${os/darwin/macos}"
     for arch in arm64 amd64; do

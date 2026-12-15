@@ -9,7 +9,7 @@ builds:
 archives:
   - formats: [tar.gz]
     name_template: 'keys_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
-    files: [README]
+    files: [README, LICENSE]
 checksum:
   name_template: SHA256SUMS
 nfpms:
@@ -17,6 +17,10 @@ nfpms:
     homepage: https://github.com/404missinglink/keys
     maintainer: 404missinglink <149483255+404missinglink@users.noreply.github.com>
     description: Terminal SSH key manager backed by OpenSSH
+    license: MIT
+    contents:
+      - src: LICENSE
+        dst: /usr/share/licenses/keys/LICENSE
     overrides:
       deb:
         dependencies: [openssh-client, coreutils]
