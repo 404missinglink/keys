@@ -1,0 +1,46 @@
+keys — manage SSH keys with OpenSSH
+
+INSTALL
+
+  brew tap 404missinglink/keys https://github.com/404missinglink/keys
+  brew install 404missinglink/keys/keys
+
+Or use Go 1.22 or newer:
+
+  go install github.com/404missinglink/keys@latest
+
+Put $(go env GOPATH)/bin on PATH if you have not set GOBIN. On Linux, download
+one matching package from https://github.com/404missinglink/keys/releases/latest
+and install it with apt install ./file.deb, dnf install ./file.rpm or
+pacman -U ./file.pkg.tar.zst. These are standalone packages, not system feeds.
+macOS, Linux and FreeBSD archives are available for amd64 and arm64. Check
+SHA256SUMS before installing release files. Run brew upgrade for Homebrew
+updates, repeat go install for Go, or install the newer standalone package.
+
+USE
+
+  keys                                interactive manager; plain list in a pipe
+  keys create work                    generate an Ed25519 key in ~/.ssh
+  keys copy work                      copy the public key for the server
+  keys link work user@host:2222       add an SSH alias (port optional)
+  ssh work                            connect using OpenSSH
+  keys --help                         show all commands
+
+In the manager, press n to create, c to copy and h to link. Authorize only
+the public key on the server. Linking adds a local Host entry; it does not
+install the public key remotely. Update SSH config manually after renaming
+or deleting a linked key. Deleting local files does not revoke remote access.
+
+Requires OpenSSH client tools on PATH. Interactive mode uses stty. Copy uses
+pbcopy, wl-copy or xclip. Passphrases are handled by OpenSSH. Use trusted
+SSH config files: ssh -G can execute existing Match exec directives.
+
+DEVELOPMENT
+
+  go test ./...
+  go vet ./...
+  go build .
+
+Tests generate disposable keys and inspect ssh -G without connecting to a
+server. CI runs on macOS and Linux and also builds the tracked OpenSSH client.
+Successful pushes to main publish releases and update the Homebrew formula.

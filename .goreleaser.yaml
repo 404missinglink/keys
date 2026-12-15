@@ -1,0 +1,34 @@
+version: 2
+project_name: keys
+builds:
+  - env: [CGO_ENABLED=0]
+    goos: [darwin, linux, freebsd]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: [-s -w]
+archives:
+  - formats: [tar.gz]
+    name_template: 'keys_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
+    files: [README]
+checksum:
+  name_template: SHA256SUMS
+nfpms:
+  - formats: [deb, rpm, archlinux]
+    homepage: https://github.com/404missinglink/keys
+    maintainer: 404missinglink <149483255+404missinglink@users.noreply.github.com>
+    description: Terminal SSH key manager backed by OpenSSH
+    overrides:
+      deb:
+        dependencies: [openssh-client, coreutils]
+      rpm:
+        dependencies: [openssh-clients, coreutils]
+      archlinux:
+        dependencies: [openssh, coreutils]
+release:
+  github:
+    owner: 404missinglink
+    name: keys
+  header: |
+    Install via Homebrew: `brew tap 404missinglink/keys https://github.com/404missinglink/keys && brew install 404missinglink/keys/keys`
+
+    Go: `go install github.com/404missinglink/keys@{{ .Tag }}`. Linux: use the matching .deb, .rpm or .pkg.tar.zst below. OpenSSH is required.
