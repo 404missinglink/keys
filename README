@@ -43,4 +43,13 @@ DEVELOPMENT
 
 Tests generate disposable keys and inspect ssh -G without connecting to a
 server. CI runs on macOS and Linux and also builds the tracked OpenSSH client.
-Successful pushes to main publish releases and update the Homebrew formula.
+Pull requests are disabled. Pushes to main publish releases and update the
+Homebrew formula only after tests, govulncheck and clean GitHub CodeQL scans
+for both Go and Actions on the exact commit. Missing scans block publishing.
+
+Every Tuesday at 05:17 UTC (or via Run workflow on main), CI checks stable Go,
+govulncheck, GoReleaser and OpenSSH releases. It tests candidate pins without
+write access, including a packaging smoke test. On success it commits only
+changed pins in ci/tools.json and ci/openssh.sha256 directly to main. This
+does not create a release or install software on users' machines. If checks
+fail, the previous pins stay in place. No personal token is required.

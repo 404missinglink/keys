@@ -4,8 +4,10 @@ version="0.1.${GITHUB_RUN_NUMBER}"
 tag="v$version"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-curl -fsSL --retry 3 https://github.com/goreleaser/goreleaser/releases/download/v2.20.6/goreleaser_Linux_x86_64.tar.gz -o "$work/release.tgz"
-echo "73322553fcadde34cb79b8f889d97f08065d9eb33d54aa99a14500fd3c3def02  $work/release.tgz" | sha256sum -c -
+release=$(jq -er .goreleaser <<< "$TOOLS")
+digest=$(jq -er .sha256 <<< "$TOOLS")
+curl -fsSL --retry 3 "https://github.com/goreleaser/goreleaser/releases/download/$release/goreleaser_Linux_x86_64.tar.gz" -o "$work/release.tgz"
+echo "$digest  $work/release.tgz" | sha256sum -c -
 tar xzf "$work/release.tgz" -C "$work" goreleaser
 "$work/goreleaser" check
 if ! git rev-parse -q --verify "refs/tags/$tag"; then git tag "$tag"; fi
@@ -36,12 +38,3 @@ mkdir -p Formula
   printf '%s\n' '    bin.install "keys"' '  end' '' '  test do' '    assert_match "keys create", shell_output("#{bin}/keys --help")' '  end' 'end'
 } > Formula/keys.rb
 ruby -c Formula/keys.rb
-if ! gh release view "$tag" >/dev/null 2>&1; then
-  gh release create "$tag" --target "$GITHUB_SHA" --title "keys $tag" \
-    --notes-file README dist/{*.tar.gz,*.deb,*.rpm,*.pkg.tar.zst,SHA256SUMS}
-fi
-git add Formula/keys.rb
-if ! git diff --cached --quiet; then
-  git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Update Homebrew to $tag"
-  git push origin HEAD:main
-fi

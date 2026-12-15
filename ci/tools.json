@@ -1,0 +1,6 @@
+{
+  "go": "go1.27.5",
+  "govulncheck": "v1.11.0",
+  "goreleaser": "v2.20.6",
+  "sha256": "73322553fcadde34cb79b8f889d97f08065d9eb33d54aa99a14500fd3c3def02"
+}

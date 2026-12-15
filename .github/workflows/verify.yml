@@ -3,7 +3,6 @@ on:
   push:
     branches: [main]
     paths-ignore: ['Formula/**']
-  pull_request:
   schedule:
     - cron: '17 5 * * 2'
   workflow_dispatch:
@@ -12,82 +11,97 @@ permissions:
   contents: read
 
 jobs:
+  tools:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      pins: ${{ steps.resolve.outputs.pins }}
+    steps:
+      - &checkout
+        name: Fetch the exact public commit without credentials
+        run: |
+          git init -q
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --quiet --tags origin main
+          git checkout -q --detach "$GITHUB_SHA"
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pins=$(bash ci/tools.sh ${{ github.event_name == 'push' && 'verify' || 'update' }})
+          echo "pins=$pins" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: tools
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    timeout-minutes: 15
+    env: &tools
+      TOOLS: ${{ needs.tools.outputs.pins }}
+      GOTOOLCHAIN: ${{ fromJSON(needs.tools.outputs.pins).go }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: stable
-          cache: false
+      - *checkout
       - run: |
-          test -z "$(gofmt -l ./*.go)"
+          go version
+          test -z "$("$(go env GOROOT)/bin/gofmt" -l ./*.go)"
           test "$(go list -m all | wc -l)" -eq 1
           go vet ./...
           go test -race -count=1 ./...
       - if: runner.os == 'Linux'
         run: |
           shellcheck ci/*.sh
-          go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+          bash ci/codeql-test.sh
+          go run "golang.org/x/vuln/cmd/govulncheck@$(jq -r .govulncheck <<< "$TOOLS")" ./...
+      - name: Test candidate packager without write credentials
+        if: runner.os == 'Linux' && github.event_name != 'push'
+        run: bash ci/release.sh
 
   compatibility:
+    needs: tools
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    env: *tools
     outputs:
       pin: ${{ steps.check.outputs.pin }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: stable
-          cache: false
+      - *checkout
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash ci/openssh.sh ${{ github.event_name == 'schedule' && 'update' || 'verify' }}
+        run: bash ci/openssh.sh ${{ github.event_name == 'push' && 'verify' || 'update' }}
 
-  update:
-    if: github.event_name == 'schedule'
-    needs: [test, compatibility]
+  security:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     permissions:
-      contents: write
+      actions: read
+      contents: read
+      security-events: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Advance the tested OpenSSH pin only
+      - *checkout
+      - name: Require successful CodeQL scans with zero results for this commit
         env:
-          PIN: ${{ needs.compatibility.outputs.pin }}
-        run: |
-          [[ $PIN =~ ^[0-9a-f]{64}\ \ openssh-[0-9]+\.[0-9]+p[0-9]+\.tar\.gz$ ]]
-          printf '%s\n' "$PIN" > ci/openssh.sha256
-          git diff --quiet && exit 0
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Track tested ${PIN##* }" ci/openssh.sha256
-          git push origin HEAD:main
+          GH_TOKEN: ${{ github.token }}
+        run: bash ci/codeql.sh
 
-  release:
-    if: github.event_name == 'push'
-    needs: [test, compatibility]
+  publish:
+    needs: [tools, test, compatibility, security]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency: publish
     permissions:
       contents: write
+    env: *tools
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: stable
-          cache: false
-      - run: bash ci/release.sh
+      - *checkout
+      - name: Package the verified commit
+        if: github.event_name == 'push'
+        run: bash ci/release.sh
+      - name: Publish the release or advance tested pins
         env:
           GH_TOKEN: ${{ github.token }}
+          PIN: ${{ needs.compatibility.outputs.pin }}
+        run: bash ci/publish.sh
